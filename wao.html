@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sibling Management Suite</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --cream: #F9F7F2;
+            --cream-dark: #F0EDE4;
+            --sage-light: #DAD7CD;
+            --sage-dark: #A3B18A;
+            --sage-text: #588157;
+            --terracotta: #D08C60;
+            --terracotta-soft: #E5B299;
+            --text-main: #4A4A4A;
+            --text-muted: #9E9E9E;
+            --shadow-soft: 0 10px 40px rgba(88, 129, 87, 0.12);
+            --shadow-hover: 0 20px 50px rgba(88, 129, 87, 0.22);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--cream);
+            color: var(--text-main);
+            font-family: 'Lato', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+
+        /* Ambient background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                radial-gradient(ellipse 60% 50% at 15% 10%, rgba(163,177,138,0.13) 0%, transparent 70%),
+                radial-gradient(ellipse 50% 40% at 85% 85%, rgba(208,140,96,0.09) 0%, transparent 70%),
+                radial-gradient(ellipse 40% 60% at 80% 15%, rgba(88,129,87,0.05) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Grain texture */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.025'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.5;
+        }
+
+        h1, h2, h3 { font-family: 'Playfair Display', serif; }
+
+        /* ─── HEADER ─── */
+        header {
+            padding: 44px 24px 0;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            animation: fadeDown 0.6s ease both;
+        }
+
+        .header-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 0.65rem;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: var(--sage-dark);
+            font-weight: 900;
+            margin-bottom: 10px;
+            background: rgba(163,177,138,0.15);
+            padding: 5px 14px;
+            border-radius: 100px;
+            border: 1px solid rgba(163,177,138,0.3);
+        }
+
+        .header-eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--sage-dark); animation: pulse-dot 2s ease-in-out infinite; }
+
+        .app-title {
+            color: var(--sage-text);
+            font-size: 2.4rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            line-height: 1.15;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-size: 0.82rem;
+            color: var(--terracotta);
+            font-style: italic;
+            letter-spacing: 0.8px;
+            margin-bottom: 32px;
+        }
+
+        /* ─── PATIENCE METER ─── */
+        .meter-wrap {
+            max-width: 380px;
+            margin: 0 auto 28px;
+            background: white;
+            border-radius: 20px;
+            padding: 18px 20px;
+            box-shadow: var(--shadow-soft);
+            border: 1px solid rgba(255,255,255,0.9);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .meter-wrap::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--sage-light), var(--sage-dark), var(--terracotta-soft));
+            border-radius: 20px 20px 0 0;
+        }
+
+        .meter-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 11px;
+        }
+
+        .meter-label {
+            font-size: 0.65rem;
+            color: var(--sage-dark);
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .meter-value {
+            font-size: 0.85rem;
+            font-weight: 900;
+            color: var(--terracotta);
+            font-family: 'Playfair Display', serif;
+            transition: color 0.5s;
+        }
+
+        .meter-bar {
+            height: 12px;
+            background: var(--cream-dark);
+            border-radius: 100px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .meter-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--sage-light), var(--sage-dark));
+            width: 15%;
+            border-radius: 100px;
+            transition: width 0.9s cubic-bezier(0.25, 1, 0.5, 1), background 0.5s;
+            position: relative;
+        }
+
+        .meter-fill::after {
+            content: '';
+            position: absolute;
+            top: 2px; right: 0;
+            width: 6px; height: 6px;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.6;
+            transition: opacity 0.5s;
+        }
+
+        .meter-status {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+            font-style: italic;
+            text-align: right;
+            min-height: 1em;
+        }
+
+        /* ─── STATS ROW ─── */
+        .stats-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            max-width: 380px;
+            margin: 0 auto 32px;
+        }
+
+        .stat-chip {
+            background: white;
+            border-radius: 14px;
+            padding: 12px 22px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            border: 1px solid rgba(255,255,255,0.9);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            flex: 1;
+            text-align: center;
+            transition: box-shadow 0.3s;
+        }
+
+        .stat-chip:hover { box-shadow: 0 4px 18px rgba(88,129,87,0.12); }
+
+        .stat-chip .stat-num {
+            display: block;
+            font-size: 1.7rem;
+            font-family: 'Playfair Display', serif;
+            color: var(--sage-text);
+            line-height: 1.1;
+            margin-bottom: 2px;
+            transition: transform 0.3s;
+        }
+
+        .stat-chip .stat-num.bump {
+            animation: numBump 0.4s cubic-bezier(0.34,1.5,0.64,1);
+        }
+
+        /* ─── SECTION LABEL ─── */
+        .section-label {
+            font-size: 0.65rem;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 900;
+            padding: 0 24px;
+            max-width: 500px;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--sage-light), transparent);
+        }
+
+        /* ─── DASHBOARD ─── */
+        .dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 0 20px;
+            max-width: 500px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ─── CARDS ─── */
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: var(--shadow-soft);
+            cursor: pointer;
+            transition: transform 0.28s cubic-bezier(0.34,1.2,0.64,1), box-shadow 0.28s ease;
+            border: 1px solid rgba(255,255,255,0.7);
+            position: relative;
+            overflow: hidden;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        .card:nth-child(1) { animation-delay: 0.05s; }
+        .card:nth-child(2) { animation-delay: 0.12s; }
+        .card:nth-child(3) { animation-delay: 0.19s; }
+        .card:nth-child(4) { animation-delay: 0.26s; }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 4px;
+            background: linear-gradient(180deg, var(--sage-light), var(--sage-dark));
+            border-radius: 20px 0 0 20px;
+            transform: scaleY(0);
+            transition: transform 0.3s cubic-bezier(0.34,1.2,0.64,1);
+            transform-origin: bottom;
+        }
+
+        .card:hover::before, .card:active::before { transform: scaleY(1); }
+
+        .card:hover {
+            transform: translateY(-3px) scale(1.01);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card:active { transform: scale(0.98); }
+
+        .card-avatar {
+            width: 54px;
+            height: 54px;
+            border-radius: 15px;
+            background: var(--cream-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.55rem;
+            flex-shrink: 0;
+            border: 2px solid var(--sage-light);
+            transition: transform 0.3s cubic-bezier(0.34,1.5,0.64,1);
+        }
+
+        .card:hover .card-avatar { transform: rotate(-6deg) scale(1.08); }
+
+        .card-body { flex: 1; min-width: 0; }
+
+        .card-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--text-main);
+            line-height: 1.2;
+        }
+
+        .card-role {
+            font-size: 0.67rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            font-weight: 900;
+            margin-top: 1px;
+        }
+
+        .card-summary {
+            font-size: 0.8rem;
+            color: var(--terracotta);
+            margin-top: 5px;
+            font-style: italic;
+        }
+
+        .card-arrow {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--cream-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--sage-dark);
+            font-size: 0.85rem;
+            flex-shrink: 0;
+            transition: background 0.25s, transform 0.25s;
+        }
+
+        .card:hover .card-arrow {
+            background: var(--sage-light);
+            transform: translateX(3px);
+        }
+
+        .card[data-id="sakshi"] { background: linear-gradient(135deg, #fff 60%, rgba(229,178,153,0.08)); }
+        .card[data-id="sakshi"] .card-avatar { background: rgba(208,140,96,0.1); border-color: var(--terracotta-soft); }
+        .card[data-id="sakshi"]::before { background: linear-gradient(180deg, var(--terracotta-soft), var(--terracotta)); }
+
+        /* resolved state */
+        .card.resolved { opacity: 0.55; }
+        .card.resolved .card-name { text-decoration: line-through; text-decoration-color: var(--sage-dark); }
+
+        /* ─── DOSSIER OVERLAY ─── */
+        .dossier-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(240, 237, 228, 0.45);
+            backdrop-filter: blur(22px) saturate(1.2);
+            -webkit-backdrop-filter: blur(22px) saturate(1.2);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .dossier-overlay.active { opacity: 1; pointer-events: all; }
+
+        .dossier-card {
+            background: white;
+            width: 100%;
+            height: 100%;                  /* full viewport height */
+            max-width: none;               /* remove desktop cap */
+            border-radius: 0;              /* full screen shape */
+            padding: 0;
+            transform: translateY(100%);
+            transition: transform 0.48s cubic-bezier(0.34, 1.15, 0.64, 1);
+            overflow-y: auto;              /* scroll if content tall */
+            box-shadow: none;              /* optional for full-screen look */
+        }
+
+        .dossier-overlay.active .dossier-card { transform: translateY(0); }
+
+        .dossier-handle {
+            width: 44px;
+            height: 4px;
+            background: var(--sage-light);
+            border-radius: 10px;
+            margin: 14px auto 0;
+        }
+
+        .dossier-header {
+            padding: 20px 26px 18px;
+            border-bottom: 1px solid var(--cream-dark);
+            position: relative;
+        }
+
+        .dossier-emoji-badge {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: var(--cream-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.7rem;
+            margin-bottom: 12px;
+            border: 2px solid var(--sage-light);
+        }
+
+        .dossier-role-tag {
+            display: inline-block;
+            font-size: 0.62rem;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            font-weight: 900;
+            color: var(--sage-dark);
+            background: rgba(163,177,138,0.15);
+            padding: 3px 10px;
+            border-radius: 100px;
+            margin-bottom: 5px;
+        }
+
+        #d-name {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-main);
+            line-height: 1.15;
+        }
+
+        #d-summary {
+            font-style: italic;
+            color: var(--terracotta);
+            font-size: 0.88rem;
+            margin-top: 3px;
+        }
+
+        .dossier-body { padding: 20px 26px; }
+
+        .symptoms-label {
+            font-size: 0.62rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 900;
+            margin-bottom: 12px;
+        }
+        .solution-label {
+            font-size: 0.62rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--sage-dark);
+            font-weight: 900;
+            margin-top: 16px;
+            margin-bottom: 6px;
+        }
+        .solution-text {
+            font-size: 0.85rem;
+            color: var(--sage-text);
+            line-height: 1.3;
+            margin: 0;
+        }
+        .solution-box {
+            background: var(--cream);
+            border: 1px solid var(--cream-dark);
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+
+        .symptom-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+        .symptom-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--cream);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.87rem;
+            color: var(--text-main);
+            border: 1px solid var(--cream-dark);
+            animation: fadeUp 0.3s ease both;
+        }
+
+        .symptom-item::before {
+            content: '⚡';
+            font-size: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        .dossier-actions { padding: 0 26px 30px; display: flex; flex-direction: column; gap: 10px; }
+
+        .resolve-btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--sage-text) 0%, var(--sage-dark) 100%);
+            color: white;
+            font-weight: 900;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 6px 20px rgba(88,129,87,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .resolve-btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+        }
+
+        .resolve-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(88,129,87,0.38); }
+        .resolve-btn:active { transform: scale(0.97); }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            width: 100%;
+            padding: 10px;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover { color: var(--text-main); }
+
+        /* ─── TOAST ─── */
+        .toast {
+            position: fixed;
+            bottom: 34px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: var(--text-main);
+            color: white;
+            border-radius: 100px;
+            padding: 13px 24px;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.34,1.2,0.64,1);
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            z-index: 300;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        /* ─── CONFETTI ─── */
+        #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 200; }
+
+        /* ─── ANIMATIONS ─── */
+        @keyframes fadeDown {
+            from { opacity: 0; transform: translateY(-16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%       { opacity: 0.5; transform: scale(0.7); }
+        }
+
+        @keyframes numBump {
+            0%   { transform: scale(1); }
+            50%  { transform: scale(1.35); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shimmer {
+            0%   { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+
+        /* All resolved empty state */
+        .all-done {
+            text-align: center;
+            padding: 40px 20px;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        .all-done-emoji { font-size: 3rem; margin-bottom: 12px; }
+
+        .all-done-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.4rem;
+            color: var(--sage-text);
+        }
+
+        .all-done-sub { font-size: 0.82rem; color: var(--text-muted); margin-top: 6px; font-style: italic; }
+    </style>
+</head>
+<body>
+    <canvas id="confetti-canvas"></canvas>
+    <div class="toast" id="toast"></div>
+
+    <header>
+        <div class="header-eyebrow">Active Operations</div>
+        <h1 class="app-title">Ambani Hospital</h1>
+        <p class="subtitle">Clinical hottie: Sakshi</p>
+
+        <div class="meter-wrap">
+            <div class="meter-top">
+                <span class="meter-label">Patience Meter</span>
+                <span class="meter-value" id="patience-value">15%</span>
+            </div>
+            <div class="meter-bar"><div class="meter-fill" id="patience-fill"></div></div>
+            <div class="meter-status" id="meter-status">Running low…</div>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-chip">
+                <span class="stat-num" id="stat-open">4</span>
+                Open Cases
+            </div>
+            <div class="stat-chip">
+                <span class="stat-num" id="stat-resolved">0</span>
+                Resolved
+            </div>
+        </div>
+    </header>
+
+    <div class="section-label">Active Cases</div>
+    <div class="dashboard" id="dashboard"></div>
+
+    <!-- DOSSIER -->
+    <div class="dossier-overlay" id="dossier" onclick="handleOverlayClick(event)">
+        <div class="dossier-card" id="dossier-card">
+            <div class="dossier-handle"></div>
+            <div class="dossier-header">
+                <div class="dossier-emoji-badge" id="d-emoji">🧢</div>
+                <div class="dossier-role-tag" id="d-role">Role</div>
+                <h2 id="d-name">Name</h2>
+                <p id="d-summary">Summary</p>
+            </div>
+            <div class="dossier-body">
+                <div class="symptoms-label">Presenting Symptoms</div>
+                <ul class="symptom-list" id="d-symptoms"></ul>
+                <div class="solution-label">Suggested Solution</div>
+                <div class="solution-box">
+                    <p class="solution-text" id="d-solution"></p>
+                </div>
+            </div>
+            <div class="dossier-actions">
+                <button class="resolve-btn" onclick="resolveCase()">Resolve Case ✨</button>
+                <button class="close-btn" onclick="closeDossier()">Dismiss for Now</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const siblingData = [
+            {
+                id: 'brother', emoji: '😎', avatarUrl: '/assets/brother.png', name: 'Jod', role: 'The Dependent',
+                summary: 'Acute Wallet Atrophy',
+                symptoms: ['Never gets hurt, exception - Sakshi', 'Overthinks like a maniac, especially about money', 'Constant wants to be leashed by Sakshi', 'Loves to make Sakshi jealous', 'Willingly wants to bark at Sakshis feet'],
+                solution: 'Leash, and stroll around. Transfer money to his account with a note: "For your therapy sessions with Sakshi. Don\'t get mad on him, he\'s just a kid."'
+            },
+                {
+                id: 'mom', emoji: '🧢', avatarUrl: '/assets/mom.png', name: 'Rekis', role: 'The Maniac',
+                summary: 'Communication Loop',
+                symptoms: ['Obessed with calling Sakshi bf', 'Anger issues, gets mad on Jod', 'Biased with not agreeing with Jod', 'Very short, thinks she is very tall', 'Zero civic sense, always gets lost', 'Thinks she is a tech expert but can\'t use discord properly'],
+                solution: 'Keep her in caget, and give her a toy phone to play with. Occasionally let her out to call Jod, but only under supervision. Do not risk hang outs with Jod, as it may trigger her anger issues. Instead, encourage her to bond with Sakshi through shared activities like cooking or gardening.'
+            },
+            {
+                id: 'patients', emoji: '🩺', avatarUrl: '/assets/patients.png', name: 'Pearly', role: 'The Dentist',
+                summary: 'Main Character Delusion',
+                symptoms: ['Yaps too much, has too many stories', 'Can not stop yapping in vcs, even when no one is talking', 'Calls Jod cutie, but Jod is not a cutie', 'Is a dentist, but with dental problems'],
+                solution: 'Provide clear guidance and gently redirect to evidence. Provide her a tape to silence her when she starts yapping too much.'
+            },
+            {
+                id: 'sakshi', emoji: '👑', avatarUrl: '/assets/sakshi.png', name: 'Sakshi', role: 'The Anchor',
+                summary: 'Competence Fatigue',
+                symptoms: ['Too hot to handle', 'Way too beautiful, causes distraction', 'Everyone hits on her<del>including Jod</del>', 'Thinks she is not so hot, compares herself with others', 'Makes Jod sad'],
+                solution: 'Shower her with love and compliments, but also set boundaries to prevent her from being overwhelmed. Encourage her to take breaks and practice self-care. Remind her that her worth is not solely based on her looks, and that she is loved for who she is, not just how she looks.'
+            },
+            {
+                id: 'dark', emoji: '🌑', avatarUrl: '/assets/dark.png', name: 'Dark', role: 'No',
+                summary: 'No',
+                symptoms: ['Does not exist', 'Cannot be resolved'],
+                solution: 'N/A'
+            },
+            {
+                id: 'sparky', emoji: '⚡', avatarUrl: '/assets/sparky.png', name: 'Sparky', role: 'The Glitch',
+                summary: 'Runtime Exception',
+                symptoms: ['Undefined behavior', 'Causes chaos'],
+                solution: 'N/A'
+            }
+        ];
+
+        const meterStatuses = [
+            { max: 20,  text: 'Running on fumes…' },
+            { max: 40,  text: 'Barely holding it together.' },
+            { max: 60,  text: 'Stable. Proceed with caution.' },
+            { max: 80,  text: 'Thriving. Briefly.' },
+            { max: 101, text: 'Fully restored. ✨' }
+        ];
+
+        let currentPatience = 15;
+        let currentPerson = null;
+        let resolvedCount = 0;
+        let resolvedIds = new Set();
+
+        function renderCards() {
+            const container = document.getElementById('dashboard');
+            container.innerHTML = '';
+            siblingData.forEach(person => {
+                const card = document.createElement('div');
+                card.className = 'card' + (resolvedIds.has(person.id) ? ' resolved' : '');
+                card.setAttribute('data-id', person.id);
+                card.innerHTML = `
+                    <div class="card-avatar">${person.emoji}</div>
+                    <div class="card-body">
+                        <div class="card-role">${person.role}</div>
+                        <div class="card-name">${person.name}</div>
+                        <div class="card-summary">${person.summary}</div>
+                    </div>
+                    <div class="card-arrow">›</div>`;
+                if (person.id === 'dark' || person.id === 'sparky') {
+                    card.onclick = () => alert('No');
+                } else {
+                    card.onclick = () => openDossier(person);
+                }
+                container.appendChild(card);
+            });
+        }
+
+        function openDossier(person) {
+            currentPerson = person;
+            document.getElementById('d-emoji').textContent = person.emoji;
+            document.getElementById('d-role').textContent = person.role;
+            document.getElementById('d-name').textContent = person.name;
+            document.getElementById('d-summary').textContent = person.summary;
+
+            const list = document.getElementById('d-symptoms');
+            list.innerHTML = person.symptoms.map((s, i) =>
+                `<li class="symptom-item" style="animation-delay:${i * 0.06}s">${s}</li>`
+            ).join('');
+            document.getElementById('d-solution').textContent = person.solution || '';
+
+            const resolveBtn = document.querySelector('.resolve-btn');
+            if (resolvedIds.has(person.id)) {
+                resolveBtn.textContent = 'Already Resolved ✓';
+                resolveBtn.style.opacity = '0.5';
+                resolveBtn.style.pointerEvents = 'none';
+            } else {
+                resolveBtn.textContent = 'Resolve Case ✨';
+                resolveBtn.style.opacity = '1';
+                resolveBtn.style.pointerEvents = 'auto';
+            }
+
+            document.getElementById('dossier').classList.add('active');
+        }
+
+        function handleOverlayClick(e) {
+            if (e.target === document.getElementById('dossier')) closeDossier();
+        }
+
+        function closeDossier() {
+            document.getElementById('dossier').classList.remove('active');
+        }
+
+        function resolveCase() {
+            if (!currentPerson || resolvedIds.has(currentPerson.id)) return;
+
+            resolvedIds.add(currentPerson.id);
+            resolvedCount++;
+            currentPatience = Math.min(100, currentPatience + 20);
+
+            // Update meter
+            document.getElementById('patience-fill').style.width = currentPatience + '%';
+            document.getElementById('patience-value').textContent = currentPatience + '%';
+
+            // Update meter color based on value
+            const fill = document.getElementById('patience-fill');
+            if (currentPatience > 70) {
+                fill.style.background = 'linear-gradient(90deg, var(--sage-dark), var(--sage-text))';
+            } else if (currentPatience > 40) {
+                fill.style.background = 'linear-gradient(90deg, var(--sage-light), var(--sage-dark))';
+            }
+
+            // Update status
+            const status = meterStatuses.find(s => currentPatience <= s.max);
+            document.getElementById('meter-status').textContent = status.text;
+
+            // Update stats with bounce
+            const openEl = document.getElementById('stat-open');
+            const resolvedEl = document.getElementById('stat-resolved');
+            openEl.textContent = siblingData.length - resolvedCount;
+            resolvedEl.textContent = resolvedCount;
+
+            openEl.classList.remove('bump');
+            resolvedEl.classList.remove('bump');
+            void openEl.offsetWidth;
+            void resolvedEl.offsetWidth;
+            openEl.classList.add('bump');
+            resolvedEl.classList.add('bump');
+
+            showToast(`${currentPerson.name} resolved 🌿`);
+            launchConfetti();
+            closeDossier();
+            renderCards();
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2200);
+        }
+
+        // ─── Confetti ───
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#588157', '#A3B18A', '#D08C60', '#E5B299', '#DAD7CD', '#F9F7F2'];
+            const pieces = Array.from({ length: 70 }, () => ({
+                x: Math.random() * canvas.width,
+                y: -10,
+                r: Math.random() * 5 + 3,
+                d: Math.random() * 50 + 10,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                tilt: Math.random() * 10 - 5,
+                tiltSpeed: Math.random() * 0.15 + 0.05,
+                speed: Math.random() * 3 + 1.5,
+                opacity: 1
+            }));
+
+            let frame = 0;
+            const total = 110;
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.y += p.speed;
+                    p.tilt += p.tiltSpeed;
+                    p.opacity = Math.max(0, 1 - (frame / total) * 0.8);
+                    ctx.save();
+                    ctx.globalAlpha = p.opacity;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.ellipse(p.x, p.y, p.r, p.r * 0.5, p.tilt, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+                frame++;
+                if (frame < total) requestAnimationFrame(draw);
+                else ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            draw();
+        }
+
+        renderCards();
+    </script>
+</body>
+</html>
